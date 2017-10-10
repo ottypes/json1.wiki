@@ -34,12 +34,16 @@ We spent a lot of time talking about the awkwardness of the current operation fo
 Nate (fairly) complained that adding the o's everywhere is awkward, and making it work properly for lists requires coercing strings into numbers in javascript and sorting.
 
 He suggested instead we use lists-of-lists:
-['name','first',{i:'Nate'}]
+
+	['name','first',{i:'Nate'}]
 
 ... Which is a compacted version of this:
-['name',[['first',[{i:'Nate'}]]]]
+
+	['name',[['first',[{i:'Nate'}]]]]
+
 If we wanted to set first and last names:
-['name',[['first',{i:'Nate'}], ['last',{i:'Smith'}]]]
+
+	['name',[['first',{i:'Nate'}], ['last',{i:'Smith'}]]]
 
 I'm not sure what to think about this. The fact that there's multiple ways to write the same operation is going to either make the OT code more complicated, or require translating between the expanded and compact representations at the start and end of all the OT functions. So ... ugh.
 
@@ -60,11 +64,11 @@ I updated the [gist](https://gist.github.com/josephg/bd05e9dd240dc0ac7888) with 
 
 Set user.details.name.first = 'Seph':
 
-old: {o:{user:{o:{details:{o:{name:{o:{first:{i:"Seph"}}}}}}}}}
-size: 76
+	old: {o:{user:{o:{details:{o:{name:{o:{first:{i:"Seph"}}}}}}}}}
+	size: 76
 
-new: ['user', 'details', 'name', 'first', {i:"Seph"}]
-size: 46
+	new: ['user', 'details', 'name', 'first', {i:"Seph"}]
+	size: 46
 
 As well as being more compact, the second is also way more readable.
 
@@ -83,11 +87,13 @@ Rules:
 I got type.apply working & passing the tests. It looks quite a bit longer in code than the old version (90 lines vs 60) but the uglified output is actually smaller:
 
 The object version:
-sephsmac:json1 josephg$ pbpaste | coffee -ps | uglifyjs -cm | wc
- 845
+
+	sephsmac:json1 josephg$ pbpaste | coffee -ps | uglifyjs -cm | wc
+	 845
 
 The list version:
- 708
+
+	 708
 
 However, most of that is because I have nice big string names in the object version. Without those that version drops to 687 lines. But thats pretty close!
 
@@ -187,6 +193,7 @@ Oh well, 1am. Time to craaaash.
 # transformPicks: ->
 
 Essentially I need to do a 4x traversal over:
+
 - op1's pick tree
 - op2's pick tree
 - op2's drop tree
@@ -205,14 +212,12 @@ In another pass through the tree, I traverse through op2's drop tree with the wr
 
 
 ## Implementation option 2:
-
 Keep going with the current model. So, we descend over op1's pick tree and op2's drop tree, mapping op1 through op2 in the process. When we find a drop in op2, teleport the op1 cursor to the held read and descend like that.
 
 We'll also need to traverse over op2's read tree for list mappings using the advancer
 
 
 ## Implementation option 3:
-
 I make a special kind of write cursor which does all the list transforms by keeping its own references to its location in op2's picks and drops. It deals with the list map and the teleporting cursors.
 
 I just descend down in the tree.
@@ -356,13 +361,15 @@ I'm not sure if this should be specified in the operation or as an option passed
 
 Eg:
 
-[['a', {p:0}], ['b', 'x', {d:0}]]
-XF
-['b', {r:true}]
+	[['a', {p:0}], ['b', 'x', {d:0}]]
+	XF
+	['b', {r:true}]
+
 should result in:
-[['a', {p:0}], ['lostandfound', 0, {d:0}]
-and
-[['b', {r:true}, 'x', {p:0}], ['lostandfound', 0, {d:0}]
+
+	[['a', {p:0}], ['lostandfound', 0, {d:0}]
+	and
+	[['b', {r:true}, 'x', {p:0}], ['lostandfound', 0, {d:0}]
 
 The fuzzer should also always pass when both operations are performed with the same lnf bin set. (So it should be symmetric.)
 
@@ -480,7 +487,7 @@ So much for iteration 3.3M. The fuzzer now crashes on iteration ... 8. Spectacul
 
 # Oct 5 12017
 
-I'm playing around with making a json editor. I added a normalize function (so I could merge [[a,b,pick], [a,b,drop]] without worrying). Almost immediately I ran into a bug in compose, and its sort of annoying because I'd apparently previously figured out that the behaviour was probably wrong, then written a fix and left the fix commented out. It took me ages to find.
+I'm playing around with making a json editor. I added a normalize function (so I could merge `[[a,b,pick], [a,b,drop]]` without worrying). Almost immediately I ran into a bug in compose, and its sort of annoying because I'd apparently previously figured out that the behaviour was probably wrong, then written a fix and left the fix commented out. It took me ages to find.
 
 I think I might actually need to finish this damned thing eventually.
 
