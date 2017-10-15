@@ -497,3 +497,27 @@ I think I might actually need to finish this damned thing eventually.
 Oh god, I'm getting pulled into the black hole of this project again.
 
 It occurs to me that there's another way to structure this code. Instead of thinking of it as one big transform function, I could write a context transformer object which takes in a single operation, scans it and produces something you can walk from the perspective of its input that in turn tells you where you are from the perspective of its output.
+
+
+# Oct 15
+
+I isolated and ran the compose tests the other day out of curiosity (it'd be nice if it was done and working). The tests spat out a bug from the `setnull` behaviour:
+
+What should this do?
+
+	compose(
+		[{i:[]}, [0, i:'a'], [1, i:'b']],
+		[[0, p:0], [1, d:0]]
+	)
+
+The first op is using the setnull behaviour to initalize a list, then inserting into it. This way if a concurrent operation tries to create + insert into the same list we'll keep all items.
+
+We want to preserve that through the compose, but doing so means selectively modifying the operation. I think the code should sort of tag any parents of inserts as setnulls and freeze them, while allowing children to be modified?
+
+I mean, in this case it should swap the inserts:
+
+	[{i:[]}, [0, i:'b'], [1, i:'a']]
+
+But there's also much more complicated variants - like, if the second op picks up data inserted by the first op and moves it in / out of the setnull region.
+
+In short, its an awful edge case. I might add some tests for these cases so when I get back to compose I have something to work on
